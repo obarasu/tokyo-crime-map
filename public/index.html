@@ -11,7 +11,6 @@
 body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif; }
 #map { width: 100%; height: 100vh; }
 
-/* Controls overlay */
 .controls {
   position: absolute;
   top: 12px;
@@ -27,12 +26,10 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-ser
 .controls h1 {
   font-size: 16px;
   font-weight: 700;
-  margin-bottom: 12px;
+  margin-bottom: 4px;
   color: #111;
 }
-.control-group {
-  margin-bottom: 12px;
-}
+.control-group { margin-bottom: 12px; }
 .control-group label {
   display: block;
   font-size: 12px;
@@ -40,10 +37,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-ser
   color: #666;
   margin-bottom: 4px;
 }
-.year-slider {
-  width: 100%;
-  cursor: pointer;
-}
+.year-slider { width: 100%; cursor: pointer; }
 .year-display {
   font-size: 24px;
   font-weight: 800;
@@ -66,7 +60,6 @@ select {
   color: #999;
 }
 
-/* Legend */
 .legend {
   position: absolute;
   bottom: 32px;
@@ -99,48 +92,36 @@ select {
   border: 1px solid rgba(0,0,0,0.1);
 }
 
-/* Popup */
+.attribution {
+  position: absolute;
+  bottom: 4px;
+  left: 12px;
+  z-index: 10;
+  font-size: 10px;
+  color: #999;
+  background: rgba(255,255,255,0.8);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.attribution a { color: #666; }
+
 .maplibregl-popup-content {
   padding: 16px !important;
   border-radius: 12px !important;
   box-shadow: 0 4px 20px rgba(0,0,0,0.2) !important;
   max-width: 280px !important;
 }
-.popup-title {
-  font-size: 15px;
-  font-weight: 700;
-  margin-bottom: 8px;
-  color: #111;
-}
-.popup-total {
-  font-size: 28px;
-  font-weight: 800;
-  color: #e11d48;
-  margin-bottom: 4px;
-}
-.popup-unit {
-  font-size: 12px;
-  color: #666;
-}
-.popup-breakdown {
-  margin-top: 8px;
-  border-top: 1px solid #eee;
-  padding-top: 8px;
-}
-.popup-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  padding: 2px 0;
-}
+.popup-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; color: #111; }
+.popup-total { font-size: 28px; font-weight: 800; color: #e11d48; margin-bottom: 4px; }
+.popup-unit { font-size: 12px; color: #666; }
+.popup-breakdown { margin-top: 8px; border-top: 1px solid #eee; padding-top: 8px; }
+.popup-row { display: flex; justify-content: space-between; font-size: 13px; padding: 2px 0; }
 .popup-row .label { color: #666; }
 .popup-row .value { font-weight: 600; color: #111; }
 
-/* Loading */
 .loading {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  top: 50%; left: 50%;
   transform: translate(-50%, -50%);
   z-index: 20;
   background: white;
@@ -153,7 +134,6 @@ select {
 }
 .loading.hidden { display: none; }
 
-/* Play button */
 .play-btn {
   background: #111;
   color: white;
@@ -168,6 +148,16 @@ select {
 }
 .play-btn:hover { background: #333; }
 
+.nav-link {
+  display: block;
+  text-align: center;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: #6a3d9a;
+  text-decoration: none;
+}
+.nav-link:hover { text-decoration: underline; }
+
 @media (max-width: 600px) {
   .controls { max-width: calc(100% - 24px); }
   .legend { bottom: 16px; right: 8px; }
@@ -179,6 +169,7 @@ select {
 
 <div class="controls">
   <h1>東京23区 犯罪マップ</h1>
+  <a class="nav-link" href="incidents.html">前兆事案マップ（月別）→</a>
   <div class="control-group">
     <label>年度</label>
     <div class="year-display" id="yearDisplay">2025</div>
@@ -199,9 +190,13 @@ select {
   </div>
 </div>
 
-<div class="legend" id="legend">
+<div class="legend">
   <h3>犯罪件数 / 年</h3>
   <div id="legendItems"></div>
+</div>
+
+<div class="attribution">
+  出典: <a href="https://www.keishicho.metro.tokyo.lg.jp/about_mpd/jokyo_tokei/" target="_blank">警視庁犯罪統計</a>
 </div>
 
 <div class="loading" id="loading">データ読み込み中...</div>
@@ -211,12 +206,8 @@ const COLORS = ['#ffffcc', '#ffeda0', '#fed976', '#feb24c', '#fd8d3c', '#fc4e2a'
 const BREAKS = [0, 5, 10, 20, 50, 100, 200, 500];
 const LABELS = ['0-4', '5-9', '10-19', '20-49', '50-99', '100-199', '200-499', '500+'];
 
-let map;
-let geoData;
-let playing = false;
-let playInterval;
+let map, geoData, playing = false, playInterval;
 
-// Initialize map
 map = new maplibregl.Map({
   container: 'map',
   style: {
@@ -244,20 +235,18 @@ map = new maplibregl.Map({
 
 map.addControl(new maplibregl.NavigationControl(), 'top-right');
 
-// Build legend
 function buildLegend() {
-  const container = document.getElementById('legendItems');
-  container.innerHTML = '';
+  const c = document.getElementById('legendItems');
+  c.innerHTML = '';
   for (let i = 0; i < COLORS.length; i++) {
     const item = document.createElement('div');
     item.className = 'legend-item';
     item.innerHTML = `<div class="legend-color" style="background:${COLORS[i]}"></div><span>${LABELS[i]}件</span>`;
-    container.appendChild(item);
+    c.appendChild(item);
   }
 }
 buildLegend();
 
-// Load data
 fetch('data/tokyo23_crime.geojson')
   .then(r => r.json())
   .then(data => {
@@ -281,10 +270,7 @@ function getColorExpression(year, crimeType) {
 }
 
 function initMap() {
-  map.addSource('crime', {
-    type: 'geojson',
-    data: geoData
-  });
+  map.addSource('crime', { type: 'geojson', data: geoData });
 
   const year = document.getElementById('yearSlider').value;
   const crimeType = document.getElementById('crimeType').value;
@@ -293,52 +279,38 @@ function initMap() {
     id: 'crime-fill',
     type: 'fill',
     source: 'crime',
-    paint: {
-      'fill-color': getColorExpression(year, crimeType),
-      'fill-opacity': 0.7
-    }
+    paint: { 'fill-color': getColorExpression(year, crimeType), 'fill-opacity': 0.7 }
   });
 
   map.addLayer({
     id: 'crime-outline',
     type: 'line',
     source: 'crime',
-    paint: {
-      'line-color': '#666',
-      'line-width': 0.3,
-      'line-opacity': 0.5
-    }
+    paint: { 'line-color': '#666', 'line-width': 0.3, 'line-opacity': 0.5 }
   });
 
-  // Hover popup
-  const popup = new maplibregl.Popup({
-    closeButton: false,
-    closeOnClick: false,
-    maxWidth: '280px'
-  });
+  const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, maxWidth: '280px' });
 
   map.on('mousemove', 'crime-fill', (e) => {
     map.getCanvas().style.cursor = 'pointer';
-    const feat = e.features[0];
-    const props = feat.properties;
+    const props = e.features[0].properties;
     const crime = JSON.parse(props.crime || '{}');
     const yr = document.getElementById('yearSlider').value;
     const ct = document.getElementById('crimeType').value;
-    const yearData = crime[yr] || {};
+    const d = crime[yr] || {};
 
-    const html = `
+    popup.setLngLat(e.lngLat).setHTML(`
       <div class="popup-title">${props.full_name}</div>
-      <div class="popup-total">${yearData[ct] || 0}<span class="popup-unit"> 件（${yr}年）</span></div>
+      <div class="popup-total">${d[ct] || 0}<span class="popup-unit"> 件（${yr}年）</span></div>
       <div class="popup-breakdown">
-        <div class="popup-row"><span class="label">総合計</span><span class="value">${yearData.total || 0}</span></div>
-        <div class="popup-row"><span class="label">凶悪犯</span><span class="value">${yearData.felony || 0}</span></div>
-        <div class="popup-row"><span class="label">粗暴犯</span><span class="value">${yearData.violent || 0}</span></div>
-        <div class="popup-row"><span class="label">侵入窃盗</span><span class="value">${yearData.theft_break || 0}</span></div>
-        <div class="popup-row"><span class="label">非侵入窃盗</span><span class="value">${yearData.theft_nonbreak || 0}</span></div>
-        <div class="popup-row"><span class="label">その他</span><span class="value">${yearData.other || 0}</span></div>
+        <div class="popup-row"><span class="label">総合計</span><span class="value">${d.total || 0}</span></div>
+        <div class="popup-row"><span class="label">凶悪犯</span><span class="value">${d.felony || 0}</span></div>
+        <div class="popup-row"><span class="label">粗暴犯</span><span class="value">${d.violent || 0}</span></div>
+        <div class="popup-row"><span class="label">侵入窃盗</span><span class="value">${d.theft_break || 0}</span></div>
+        <div class="popup-row"><span class="label">非侵入窃盗</span><span class="value">${d.theft_nonbreak || 0}</span></div>
+        <div class="popup-row"><span class="label">その他</span><span class="value">${d.other || 0}</span></div>
       </div>
-    `;
-    popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
+    `).addTo(map);
   });
 
   map.on('mouseleave', 'crime-fill', () => {
@@ -346,7 +318,6 @@ function initMap() {
     popup.remove();
   });
 
-  // Year slider
   document.getElementById('yearSlider').addEventListener('input', updateMap);
 }
 
@@ -361,25 +332,20 @@ function updateMap() {
 function togglePlay() {
   const btn = document.getElementById('playBtn');
   const slider = document.getElementById('yearSlider');
-
   if (playing) {
     clearInterval(playInterval);
     playing = false;
     btn.textContent = '▶ 再生';
     return;
   }
-
   playing = true;
   btn.textContent = '⏸ 停止';
   let year = 2019;
   slider.value = year;
   updateMap();
-
   playInterval = setInterval(() => {
     year++;
-    if (year > 2026) {
-      year = 2019;
-    }
+    if (year > 2026) year = 2019;
     slider.value = year;
     updateMap();
   }, 1500);

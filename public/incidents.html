@@ -44,22 +44,16 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-ser
   color: #666;
   margin-bottom: 4px;
 }
-.week-slider {
+.month-slider {
   width: 100%;
   cursor: pointer;
 }
-.week-display {
-  font-size: 20px;
+.month-display {
+  font-size: 24px;
   font-weight: 800;
   color: #111;
   text-align: center;
   margin: 4px 0;
-}
-.week-range {
-  font-size: 13px;
-  color: #666;
-  text-align: center;
-  margin-bottom: 4px;
 }
 select {
   width: 100%;
@@ -69,7 +63,7 @@ select {
   font-size: 14px;
   background: #fafafa;
 }
-.week-labels {
+.month-labels {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
@@ -104,7 +98,6 @@ select {
 }
 .speed-btn:hover { background: #ddd; }
 
-/* Stats bar */
 .stats-bar {
   display: flex;
   gap: 8px;
@@ -119,14 +112,13 @@ select {
 .stat-value {
   font-size: 18px;
   font-weight: 800;
-  color: #2171b5;
+  color: #6a3d9a;
 }
 .stat-label {
   font-size: 10px;
   color: #999;
 }
 
-/* Legend */
 .legend {
   position: absolute;
   bottom: 32px;
@@ -159,7 +151,6 @@ select {
   border: 1px solid rgba(0,0,0,0.1);
 }
 
-/* Attribution */
 .attribution {
   position: absolute;
   bottom: 4px;
@@ -173,7 +164,6 @@ select {
 }
 .attribution a { color: #666; }
 
-/* Popup */
 .maplibregl-popup-content {
   padding: 16px !important;
   border-radius: 12px !important;
@@ -189,7 +179,7 @@ select {
 .popup-total {
   font-size: 28px;
   font-weight: 800;
-  color: #2171b5;
+  color: #6a3d9a;
   margin-bottom: 4px;
 }
 .popup-unit {
@@ -226,6 +216,16 @@ select {
 }
 .loading.hidden { display: none; }
 
+.nav-link {
+  display: block;
+  text-align: center;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #6a3d9a;
+  text-decoration: none;
+}
+.nav-link:hover { text-decoration: underline; }
+
 @media (max-width: 600px) {
   .controls { max-width: calc(100% - 24px); }
   .legend { bottom: 16px; right: 8px; }
@@ -237,14 +237,13 @@ select {
 
 <div class="controls">
   <h1>東京23区 前兆事案マップ</h1>
-  <div class="subtitle">メールけいしちょうオープンデータ（2025/1〜2026/4）</div>
+  <div class="subtitle">警視庁 前兆事案認知情報（2024/1〜2026/2）</div>
 
   <div class="control-group">
-    <label>週</label>
-    <div class="week-display" id="weekDisplay">2025 W01</div>
-    <div class="week-range" id="weekRange">12/30〜1/5</div>
-    <input type="range" class="week-slider" id="weekSlider" min="0" max="1" value="0" step="1">
-    <div class="week-labels"><span id="weekMin">-</span><span id="weekMax">-</span></div>
+    <label>月</label>
+    <div class="month-display" id="monthDisplay">2024年1月</div>
+    <input type="range" class="month-slider" id="monthSlider" min="0" max="1" value="0" step="1">
+    <div class="month-labels"><span id="monthMin">-</span><span id="monthMax">-</span></div>
     <div class="play-controls">
       <button class="play-btn" id="playBtn" onclick="togglePlay()">▶ 再生</button>
       <button class="speed-btn" id="speedBtn" onclick="cycleSpeed()">1x</button>
@@ -255,64 +254,65 @@ select {
     <label>事案種別</label>
     <select id="incidentType" onchange="updateMap()">
       <option value="total">全事案（総合計）</option>
-      <option value="koekake">声かけ・つきまとい</option>
-      <option value="waisetsu">公然わいせつ</option>
-      <option value="boukou">暴行</option>
-      <option value="goto">強盗</option>
-      <option value="fushinsha">不審者</option>
+      <option value="koekake">声掛け事案</option>
+      <option value="tsukimatoi">つきまとい</option>
+      <option value="roshutsu">露出</option>
       <option value="chikan">痴漢</option>
       <option value="tosatsu">盗撮</option>
-      <option value="hittakuri">ひったくり</option>
+      <option value="hiwai">卑わいな言動</option>
+      <option value="fushinsha">不審者</option>
+      <option value="other">その他</option>
     </select>
   </div>
 
   <div class="stats-bar">
     <div class="stat-item">
-      <div class="stat-value" id="statWeekTotal">0</div>
-      <div class="stat-label">今週の件数</div>
+      <div class="stat-value" id="statTotal">0</div>
+      <div class="stat-label">今月の件数</div>
     </div>
     <div class="stat-item">
       <div class="stat-value" id="statAreas">0</div>
       <div class="stat-label">発生エリア</div>
     </div>
   </div>
+
+  <a class="nav-link" href="./">← 犯罪統計マップに戻る</a>
 </div>
 
 <div class="legend">
-  <h3>事案件数 / 週</h3>
+  <h3>事案件数 / 月</h3>
   <div id="legendItems"></div>
 </div>
 
 <div class="attribution">
-  出典: <a href="https://mail.keishicho.metro.tokyo.lg.jp/opendata/" target="_blank">警視庁メールけいしちょう</a>（CC BY 4.0）
+  出典: <a href="https://www.keishicho.metro.tokyo.lg.jp/about_mpd/jokyo_tokei/jokyo/zencho.html" target="_blank">警視庁 前兆事案認知情報</a>
 </div>
 
 <div class="loading" id="loading">データ読み込み中...</div>
 
 <script>
-const COLORS = ['#f7fbff', '#deebf7', '#c6dbef', '#9ecae1', '#6baed6', '#4292c6', '#2171b5', '#084594'];
+// Purple gradient
+const COLORS = ['#fcfbfd', '#efedf5', '#dadaeb', '#bcbddc', '#9e9ac8', '#807dba', '#6a51a3', '#4a1486'];
 const BREAKS = [0, 1, 2, 3, 5, 8, 12, 20];
 const LABELS = ['0', '1', '2', '3-4', '5-7', '8-11', '12-19', '20+'];
 
 const CAT_LABELS = {
-  koekake: '声かけ等',
-  waisetsu: '公然わいせつ',
-  goto: '強盗',
-  hittakuri: 'ひったくり',
-  boukou: '暴行',
-  tosatsu: '盗撮',
-  fushinsha: '不審者',
+  koekake: '声掛け',
+  roshutsu: '露出',
   chikan: '痴漢',
+  tsukimatoi: 'つきまとい',
+  tosatsu: '盗撮',
+  hiwai: '卑わいな言動',
+  fushinsha: '不審者',
+  other: 'その他',
 };
 
 let map, geoData, metadata;
-let allWeeks = [];
-let weekLabels = {};
+let allMonths = [];
 let playing = false;
 let playInterval;
-let playSpeed = 1; // 1x, 2x, 4x
+let playSpeed = 1;
 
-// Map init
 map = new maplibregl.Map({
   container: 'map',
   style: {
@@ -340,7 +340,6 @@ map = new maplibregl.Map({
 
 map.addControl(new maplibregl.NavigationControl(), 'top-right');
 
-// Legend
 function buildLegend() {
   const c = document.getElementById('legendItems');
   c.innerHTML = '';
@@ -353,16 +352,17 @@ function buildLegend() {
 }
 buildLegend();
 
-// Load data
-fetch('data/tokyo23_incidents.geojson')
+function monthToLabel(m) {
+  const [y, mo] = m.split('-');
+  return `${y}年${parseInt(mo)}月`;
+}
+
+fetch('data/tokyo23_zencho.geojson')
   .then(r => r.json())
   .then(data => {
     geoData = data;
     metadata = data.metadata;
-    // Filter to weeks with actual data (2025-W01 onwards)
-    allWeeks = metadata.weeks.filter(w => w >= '2025-W01');
-    weekLabels = metadata.week_labels;
-
+    allMonths = metadata.months;
     document.getElementById('loading').classList.add('hidden');
     initSlider();
     initMap();
@@ -372,52 +372,49 @@ fetch('data/tokyo23_incidents.geojson')
   });
 
 function initSlider() {
-  const slider = document.getElementById('weekSlider');
+  const slider = document.getElementById('monthSlider');
   slider.min = 0;
-  slider.max = allWeeks.length - 1;
-  slider.value = allWeeks.length - 1; // start at latest week
-  document.getElementById('weekMin').textContent = weekLabels[allWeeks[0]] || '';
-  document.getElementById('weekMax').textContent = weekLabels[allWeeks[allWeeks.length - 1]] || '';
-  updateWeekDisplay();
+  slider.max = allMonths.length - 1;
+  slider.value = 0;
+  document.getElementById('monthMin').textContent = monthToLabel(allMonths[0]);
+  document.getElementById('monthMax').textContent = monthToLabel(allMonths[allMonths.length - 1]);
+  updateMonthDisplay();
 }
 
-function getCurrentWeek() {
-  const idx = parseInt(document.getElementById('weekSlider').value);
-  return allWeeks[idx];
+function getCurrentMonth() {
+  return allMonths[parseInt(document.getElementById('monthSlider').value)];
 }
 
-function updateWeekDisplay() {
-  const wk = getCurrentWeek();
-  document.getElementById('weekDisplay').textContent = wk.replace('-W', ' W');
-  document.getElementById('weekRange').textContent = weekLabels[wk] || '';
+function updateMonthDisplay() {
+  document.getElementById('monthDisplay').textContent = monthToLabel(getCurrentMonth());
   updateStats();
 }
 
 function updateStats() {
-  const wk = getCurrentWeek();
+  const m = getCurrentMonth();
   const ct = document.getElementById('incidentType').value;
-  let weekTotal = 0;
+  let total = 0;
   let areas = 0;
 
   for (const feat of geoData.features) {
-    const weekly = feat.properties.weekly || {};
-    const weekData = weekly[wk];
-    if (weekData) {
-      const val = ct === 'total' ? (weekData.total || 0) : (weekData[ct] || 0);
+    const monthly = feat.properties.monthly || {};
+    const mData = monthly[m];
+    if (mData) {
+      const val = mData[ct] || 0;
       if (val > 0) {
-        weekTotal += val;
+        total += val;
         areas++;
       }
     }
   }
 
-  document.getElementById('statWeekTotal').textContent = weekTotal;
+  document.getElementById('statTotal').textContent = total;
   document.getElementById('statAreas').textContent = areas;
 }
 
-function getColorExpression(week, incidentType) {
-  const propKey = incidentType === 'total' ? 'total' : incidentType;
-  const prop = ['get', propKey, ['get', week, ['get', 'weekly']]];
+function getColorExpression(month, type) {
+  const propKey = type === 'total' ? 'total' : type;
+  const prop = ['get', propKey, ['get', month, ['get', 'monthly']]];
   const steps = ['step', ['to-number', prop, 0]];
   steps.push(COLORS[0]);
   for (let i = 1; i < BREAKS.length; i++) {
@@ -427,29 +424,35 @@ function getColorExpression(week, incidentType) {
   return steps;
 }
 
+const popup = new maplibregl.Popup({
+  closeButton: false,
+  closeOnClick: false,
+  maxWidth: '280px'
+});
+
 function initMap() {
-  map.addSource('incidents', {
+  map.addSource('zencho', {
     type: 'geojson',
     data: geoData
   });
 
-  const week = getCurrentWeek();
+  const month = getCurrentMonth();
   const incType = document.getElementById('incidentType').value;
 
   map.addLayer({
-    id: 'inc-fill',
+    id: 'zencho-fill',
     type: 'fill',
-    source: 'incidents',
+    source: 'zencho',
     paint: {
-      'fill-color': getColorExpression(week, incType),
+      'fill-color': getColorExpression(month, incType),
       'fill-opacity': 0.75
     }
   });
 
   map.addLayer({
-    id: 'inc-outline',
+    id: 'zencho-outline',
     type: 'line',
-    source: 'incidents',
+    source: 'zencho',
     paint: {
       'line-color': '#666',
       'line-width': 0.3,
@@ -457,58 +460,51 @@ function initMap() {
     }
   });
 
-  // Hover popup
-  const popup = new maplibregl.Popup({
-    closeButton: false,
-    closeOnClick: false,
-    maxWidth: '280px'
-  });
-
-  map.on('mousemove', 'inc-fill', (e) => {
+  map.on('mousemove', 'zencho-fill', (e) => {
     map.getCanvas().style.cursor = 'pointer';
     const feat = e.features[0];
     const props = feat.properties;
-    const weekly = JSON.parse(props.weekly || '{}');
-    const wk = getCurrentWeek();
+    const monthly = JSON.parse(props.monthly || '{}');
+    const m = getCurrentMonth();
     const ct = document.getElementById('incidentType').value;
-    const weekData = weekly[wk] || {};
-    const total = weekData.total || 0;
-    const selectedVal = ct === 'total' ? total : (weekData[ct] || 0);
+    const mData = monthly[m] || {};
+    const total = mData.total || 0;
+    const selectedVal = mData[ct] || 0;
 
-    let breakdownHtml = '';
+    let rows = '';
     for (const [key, label] of Object.entries(CAT_LABELS)) {
-      if (weekData[key]) {
-        breakdownHtml += `<div class="popup-row"><span class="label">${label}</span><span class="value">${weekData[key]}</span></div>`;
+      if (mData[key]) {
+        rows += `<div class="popup-row"><span class="label">${label}</span><span class="value">${mData[key]}</span></div>`;
       }
     }
 
     const html = `
       <div class="popup-title">${props.full_name}</div>
-      <div class="popup-total">${selectedVal}<span class="popup-unit"> 件（${weekLabels[wk]}）</span></div>
-      ${total > 0 ? `<div class="popup-breakdown">${breakdownHtml}</div>` : '<div style="font-size:12px;color:#999;margin-top:4px">この週の事案はありません</div>'}
+      <div class="popup-total">${selectedVal}<span class="popup-unit"> 件（${monthToLabel(m)}）</span></div>
+      ${total > 0 ? `<div class="popup-breakdown">${rows}</div>` : '<div style="font-size:12px;color:#999;margin-top:4px">この月の事案はありません</div>'}
     `;
     popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
   });
 
-  map.on('mouseleave', 'inc-fill', () => {
+  map.on('mouseleave', 'zencho-fill', () => {
     map.getCanvas().style.cursor = '';
     popup.remove();
   });
 
-  document.getElementById('weekSlider').addEventListener('input', updateMap);
+  document.getElementById('monthSlider').addEventListener('input', updateMap);
 }
 
 function updateMap() {
-  if (!map.getSource('incidents')) return;
-  updateWeekDisplay();
-  const week = getCurrentWeek();
+  if (!map.getSource('zencho')) return;
+  updateMonthDisplay();
+  const month = getCurrentMonth();
   const incType = document.getElementById('incidentType').value;
-  map.setPaintProperty('inc-fill', 'fill-color', getColorExpression(week, incType));
+  map.setPaintProperty('zencho-fill', 'fill-color', getColorExpression(month, incType));
 }
 
 function togglePlay() {
   const btn = document.getElementById('playBtn');
-  const slider = document.getElementById('weekSlider');
+  const slider = document.getElementById('monthSlider');
 
   if (playing) {
     clearInterval(playInterval);
@@ -523,13 +519,13 @@ function togglePlay() {
   slider.value = idx;
   updateMap();
 
-  const speeds = [1000, 500, 250];
+  const speeds = [1200, 600, 300];
   playInterval = setInterval(() => {
     idx++;
-    if (idx >= allWeeks.length) idx = 0;
+    if (idx >= allMonths.length) idx = 0;
     slider.value = idx;
     updateMap();
-  }, speeds[playSpeed - 1] || 1000);
+  }, speeds[playSpeed - 1] || 1200);
 }
 
 function cycleSpeed() {
@@ -537,7 +533,7 @@ function cycleSpeed() {
   document.getElementById('speedBtn').textContent = playSpeed + 'x';
   if (playing) {
     togglePlay();
-    togglePlay(); // restart with new speed
+    togglePlay();
   }
 }
 </script>
