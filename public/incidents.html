@@ -237,7 +237,7 @@ select {
 
 <div class="controls">
   <h1>東京23区 前兆事案マップ</h1>
-  <div class="subtitle">警視庁 前兆事案認知情報（2024/1〜2026/2）</div>
+  <div class="subtitle" id="subtitle">警視庁 前兆事案認知情報</div>
 
   <div class="control-group">
     <label>月</label>
@@ -364,6 +364,8 @@ fetch('data/tokyo23_zencho.geojson')
     metadata = data.metadata;
     allMonths = metadata.months;
     document.getElementById('loading').classList.add('hidden');
+    document.getElementById('subtitle').textContent =
+      `警視庁 前兆事案認知情報（${monthToLabel(allMonths[0])}〜${monthToLabel(allMonths[allMonths.length-1])}）`;
     initSlider();
     initMap();
   })

@@ -3,3 +3,4 @@ data/geojson/
 data/tokyo23_chocho.geojson
 node_modules/
 .DS_Store
+.vercel
