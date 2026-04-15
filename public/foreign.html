@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>東京23区 外国人人口 3Dマップ</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+  background: #0a0a1a;
+  color: white;
+  overflow: hidden;
+}
+#canvas { width: 100%; height: 100vh; display: block; }
+
+.controls {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  background: rgba(10,10,26,0.9);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  padding: 16px;
+  max-width: 320px;
+  backdrop-filter: blur(12px);
+}
+.controls h1 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.controls .subtitle {
+  font-size: 11px;
+  color: rgba(255,255,255,0.5);
+  margin-bottom: 16px;
+}
+.year-big {
+  font-size: 64px;
+  font-weight: 900;
+  text-align: center;
+  line-height: 1;
+  margin: 8px 0;
+  background: linear-gradient(135deg, #00d4ff, #7b2ff7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.total-pop {
+  text-align: center;
+  font-size: 14px;
+  color: rgba(255,255,255,0.7);
+  margin-bottom: 12px;
+}
+.total-pop strong {
+  color: #00d4ff;
+  font-size: 20px;
+  font-weight: 800;
+}
+.slider {
+  width: 100%;
+  cursor: pointer;
+  accent-color: #7b2ff7;
+}
+.slider-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: rgba(255,255,255,0.4);
+  margin-top: 2px;
+}
+.play-controls {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+.play-btn {
+  flex: 1;
+  background: linear-gradient(135deg, #7b2ff7, #00d4ff);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.play-btn:hover { opacity: 0.9; }
+.speed-btn {
+  background: rgba(255,255,255,0.1);
+  color: white;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Top 5 */
+.ranking {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255,255,255,0.1);
+}
+.ranking h3 {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.4);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.rank-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 0;
+  font-size: 13px;
+}
+.rank-item .name { color: rgba(255,255,255,0.8); }
+.rank-item .value { font-weight: 700; color: #00d4ff; }
+
+.nav-link {
+  display: block;
+  text-align: center;
+  margin-top: 12px;
+  font-size: 11px;
+  color: rgba(255,255,255,0.4);
+  text-decoration: none;
+}
+.nav-link:hover { color: rgba(255,255,255,0.7); }
+
+.attribution {
+  position: absolute;
+  bottom: 8px;
+  left: 16px;
+  font-size: 10px;
+  color: rgba(255,255,255,0.3);
+}
+.attribution a { color: rgba(255,255,255,0.4); }
+
+/* Tooltip */
+.tooltip {
+  position: absolute;
+  display: none;
+  background: rgba(10,10,26,0.95);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  pointer-events: none;
+  z-index: 20;
+  backdrop-filter: blur(8px);
+}
+.tooltip .tt-name { font-size: 14px; font-weight: 700; }
+.tooltip .tt-value { font-size: 22px; font-weight: 800; color: #00d4ff; }
+.tooltip .tt-unit { font-size: 11px; color: rgba(255,255,255,0.5); }
+
+@media (max-width: 600px) {
+  .controls { max-width: calc(100% - 32px); }
+  .year-big { font-size: 48px; }
+}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<div class="controls">
+  <h1>東京23区 外国人人口</h1>
+  <div class="subtitle">東京都総務局統計データ（1979〜2026年）</div>
+  <div class="year-big" id="yearDisplay">2026</div>
+  <div class="total-pop">23区合計 <strong id="totalPop">0</strong> 人</div>
+  <input type="range" class="slider" id="yearSlider" min="0" max="1" value="0">
+  <div class="slider-labels"><span id="sliderMin">1979</span><span id="sliderMax">2026</span></div>
+  <div class="play-controls">
+    <button class="play-btn" id="playBtn" onclick="togglePlay()">▶ 再生</button>
+    <button class="speed-btn" id="speedBtn" onclick="cycleSpeed()">1x</button>
+  </div>
+  <div class="ranking">
+    <h3>TOP 5</h3>
+    <div id="ranking"></div>
+  </div>
+  <a class="nav-link" href="./">← 犯罪統計マップ</a>
+</div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tt-name" id="ttName"></div>
+  <div class="tt-value" id="ttValue"></div>
+  <div class="tt-unit">人</div>
+</div>
+
+<div class="attribution">
+  出典: <a href="https://www.toukei.metro.tokyo.lg.jp/gaikoku/ga-index.htm" target="_blank">東京都総務局統計部 外国人人口</a>
+</div>
+
+<script>
+// 23区の配置 (roughly geographic, grid layout for isometric)
+const WARD_LAYOUT = [
+  // [name, gridX, gridY] - approximate geographic positions
+  { name: '練馬区', gx: 2, gy: 0 },
+  { name: '板橋区', gx: 3, gy: 0 },
+  { name: '北区', gx: 4, gy: 0 },
+  { name: '足立区', gx: 5, gy: 0 },
+
+  { name: '杉並区', gx: 1, gy: 1 },
+  { name: '中野区', gx: 2, gy: 1 },
+  { name: '豊島区', gx: 3, gy: 1 },
+  { name: '荒川区', gx: 4, gy: 1 },
+  { name: '葛飾区', gx: 5, gy: 1 },
+
+  { name: '世田谷区', gx: 1, gy: 2 },
+  { name: '渋谷区', gx: 2, gy: 2 },
+  { name: '新宿区', gx: 3, gy: 2 },
+  { name: '文京区', gx: 4, gy: 2 },
+  { name: '台東区', gx: 5, gy: 2 },
+  { name: '墨田区', gx: 6, gy: 2 },
+
+  { name: '目黒区', gx: 2, gy: 3 },
+  { name: '千代田区', gx: 3, gy: 3 },
+  { name: '中央区', gx: 4, gy: 3 },
+  { name: '江東区', gx: 5, gy: 3 },
+  { name: '江戸川区', gx: 6, gy: 3 },
+
+  { name: '品川区', gx: 2, gy: 4 },
+  { name: '港区', gx: 3, gy: 4 },
+  { name: '大田区', gx: 2, gy: 5 },
+];
+
+let data, years, currentYearIdx;
+let playing = false, playInterval, playSpeed = 1;
+let canvas, ctx;
+let hoveredWard = null;
+
+// Isometric helpers
+const TILE_W = 60;
+const TILE_H = 30;
+const MAX_BAR_HEIGHT = 250;
+let offsetX = 0, offsetY = 0;
+
+function isoProject(gx, gy, z) {
+  const x = (gx - gy) * TILE_W / 2 + offsetX;
+  const y = (gx + gy) * TILE_H / 2 - z + offsetY;
+  return [x, y];
+}
+
+function getBarHeight(population, maxPop) {
+  return (population / maxPop) * MAX_BAR_HEIGHT;
+}
+
+function getColor(population, maxPop) {
+  const t = population / maxPop;
+  // Gradient from cyan to purple
+  const r = Math.floor(0 + t * 123);
+  const g = Math.floor(212 - t * 165);
+  const b = Math.floor(255 - t * 8);
+  return { r, g, b };
+}
+
+function drawBar(gx, gy, height, color, isHovered) {
+  const w = TILE_W * 0.8;
+  const h = TILE_H * 0.8;
+
+  // Top face
+  const [tx, ty] = isoProject(gx, gy, height);
+  const topPoints = [
+    isoProject(gx - 0.4, gy - 0.4, height),
+    isoProject(gx + 0.4, gy - 0.4, height),
+    isoProject(gx + 0.4, gy + 0.4, height),
+    isoProject(gx - 0.4, gy + 0.4, height),
+  ];
+
+  // Right face
+  const rightPoints = [
+    isoProject(gx + 0.4, gy - 0.4, height),
+    isoProject(gx + 0.4, gy + 0.4, height),
+    isoProject(gx + 0.4, gy + 0.4, 0),
+    isoProject(gx + 0.4, gy - 0.4, 0),
+  ];
+
+  // Left face
+  const leftPoints = [
+    isoProject(gx - 0.4, gy + 0.4, height),
+    isoProject(gx + 0.4, gy + 0.4, height),
+    isoProject(gx + 0.4, gy + 0.4, 0),
+    isoProject(gx - 0.4, gy + 0.4, 0),
+  ];
+
+  const brightness = isHovered ? 1.3 : 1;
+
+  // Draw left face (darker)
+  ctx.beginPath();
+  ctx.moveTo(...leftPoints[0]);
+  for (let i = 1; i < leftPoints.length; i++) ctx.lineTo(...leftPoints[i]);
+  ctx.closePath();
+  ctx.fillStyle = `rgb(${Math.min(255, color.r * 0.6 * brightness)},${Math.min(255, color.g * 0.6 * brightness)},${Math.min(255, color.b * 0.6 * brightness)})`;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
+
+  // Draw right face (medium)
+  ctx.beginPath();
+  ctx.moveTo(...rightPoints[0]);
+  for (let i = 1; i < rightPoints.length; i++) ctx.lineTo(...rightPoints[i]);
+  ctx.closePath();
+  ctx.fillStyle = `rgb(${Math.min(255, color.r * 0.8 * brightness)},${Math.min(255, color.g * 0.8 * brightness)},${Math.min(255, color.b * 0.8 * brightness)})`;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.stroke();
+
+  // Draw top face (brightest)
+  ctx.beginPath();
+  ctx.moveTo(...topPoints[0]);
+  for (let i = 1; i < topPoints.length; i++) ctx.lineTo(...topPoints[i]);
+  ctx.closePath();
+  ctx.fillStyle = `rgb(${Math.min(255, color.r * brightness)},${Math.min(255, color.g * brightness)},${Math.min(255, color.b * brightness)})`;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.stroke();
+
+  // Label on top
+  if (height > 20) {
+    const [lx, ly] = isoProject(gx, gy, height + 8);
+    ctx.fillStyle = isHovered ? 'white' : 'rgba(255,255,255,0.7)';
+    ctx.font = isHovered ? 'bold 12px sans-serif' : '10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(WARD_LAYOUT.find(w => w.gx === gx && w.gy === gy)?.name.replace('区', '') || '', lx, ly);
+  }
+}
+
+function drawGrid() {
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 0.5;
+  for (let gx = 0; gx <= 7; gx++) {
+    const [x1, y1] = isoProject(gx, 0, 0);
+    const [x2, y2] = isoProject(gx, 6, 0);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+  for (let gy = 0; gy <= 6; gy++) {
+    const [x1, y1] = isoProject(0, gy, 0);
+    const [x2, y2] = isoProject(7, gy, 0);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+}
+
+function render() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = window.innerWidth * dpr;
+  canvas.height = window.innerHeight * dpr;
+  canvas.style.width = window.innerWidth + 'px';
+  canvas.style.height = window.innerHeight + 'px';
+  ctx.scale(dpr, dpr);
+
+  offsetX = window.innerWidth / 2;
+  offsetY = window.innerHeight / 2 + 40;
+
+  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+  if (!data) return;
+
+  const year = years[currentYearIdx];
+  const maxPop = Math.max(...Object.values(data.wards).map(d => Math.max(...Object.values(d))));
+
+  drawGrid();
+
+  // Sort by gy+gx for correct depth ordering (back to front)
+  const sorted = [...WARD_LAYOUT].sort((a, b) => (a.gy + a.gx) - (b.gy + b.gx));
+
+  for (const ward of sorted) {
+    const pop = data.wards[ward.name]?.[year] || 0;
+    const height = getBarHeight(pop, maxPop);
+    const color = getColor(pop, maxPop);
+    const isHovered = hoveredWard === ward.name;
+    drawBar(ward.gx, ward.gy, height, color, isHovered);
+  }
+}
+
+function updateDisplay() {
+  const year = years[currentYearIdx];
+  document.getElementById('yearDisplay').textContent = year;
+
+  // Total
+  let total = 0;
+  const wardPops = [];
+  for (const [name, d] of Object.entries(data.wards)) {
+    const pop = d[year] || 0;
+    total += pop;
+    wardPops.push({ name, pop });
+  }
+  document.getElementById('totalPop').textContent = total.toLocaleString();
+
+  // Top 5
+  wardPops.sort((a, b) => b.pop - a.pop);
+  const rankDiv = document.getElementById('ranking');
+  rankDiv.innerHTML = wardPops.slice(0, 5).map((w, i) =>
+    `<div class="rank-item"><span class="name">${i + 1}. ${w.name}</span><span class="value">${w.pop.toLocaleString()}</span></div>`
+  ).join('');
+
+  render();
+}
+
+// Load data
+fetch('data/foreign_pop.json')
+  .then(r => r.json())
+  .then(d => {
+    data = d;
+    years = d.years;
+    const slider = document.getElementById('yearSlider');
+    slider.min = 0;
+    slider.max = years.length - 1;
+    slider.value = years.length - 1;
+    currentYearIdx = years.length - 1;
+    document.getElementById('sliderMin').textContent = years[0];
+    document.getElementById('sliderMax').textContent = years[years.length - 1];
+    updateDisplay();
+  });
+
+// Slider
+document.getElementById('yearSlider').addEventListener('input', (e) => {
+  currentYearIdx = parseInt(e.target.value);
+  updateDisplay();
+});
+
+// Play
+function togglePlay() {
+  const btn = document.getElementById('playBtn');
+  if (playing) {
+    clearInterval(playInterval);
+    playing = false;
+    btn.textContent = '▶ 再生';
+    return;
+  }
+  playing = true;
+  btn.textContent = '⏸ 停止';
+  currentYearIdx = 0;
+  document.getElementById('yearSlider').value = 0;
+  updateDisplay();
+
+  const speeds = [400, 200, 100];
+  playInterval = setInterval(() => {
+    currentYearIdx++;
+    if (currentYearIdx >= years.length) currentYearIdx = 0;
+    document.getElementById('yearSlider').value = currentYearIdx;
+    updateDisplay();
+  }, speeds[playSpeed - 1]);
+}
+
+function cycleSpeed() {
+  playSpeed = (playSpeed % 3) + 1;
+  document.getElementById('speedBtn').textContent = playSpeed + 'x';
+  if (playing) { togglePlay(); togglePlay(); }
+}
+
+// Canvas setup
+canvas = document.getElementById('canvas');
+ctx = canvas.getContext('2d');
+window.addEventListener('resize', render);
+
+// Hover detection
+canvas.addEventListener('mousemove', (e) => {
+  if (!data) return;
+  const mx = e.clientX;
+  const my = e.clientY;
+  const year = years[currentYearIdx];
+  const maxPop = Math.max(...Object.values(data.wards).map(d => Math.max(...Object.values(d))));
+
+  let found = null;
+  // Check each ward (reverse order for front-to-back)
+  const sorted = [...WARD_LAYOUT].sort((a, b) => (b.gy + b.gx) - (a.gy + a.gx));
+  for (const ward of sorted) {
+    const pop = data.wards[ward.name]?.[year] || 0;
+    const height = getBarHeight(pop, maxPop);
+    const [cx, cy] = isoProject(ward.gx, ward.gy, height / 2);
+    const dx = mx - cx;
+    const dy = my - cy;
+    if (Math.abs(dx) < TILE_W * 0.5 && Math.abs(dy) < (height / 2 + TILE_H) * 0.5) {
+      found = ward.name;
+      break;
+    }
+  }
+
+  if (found !== hoveredWard) {
+    hoveredWard = found;
+    render();
+  }
+
+  const tt = document.getElementById('tooltip');
+  if (found) {
+    const pop = data.wards[found]?.[year] || 0;
+    document.getElementById('ttName').textContent = found;
+    document.getElementById('ttValue').textContent = pop.toLocaleString();
+    tt.style.display = 'block';
+    tt.style.left = (mx + 16) + 'px';
+    tt.style.top = (my - 10) + 'px';
+  } else {
+    tt.style.display = 'none';
+  }
+});
+
+canvas.addEventListener('mouseleave', () => {
+  hoveredWard = null;
+  document.getElementById('tooltip').style.display = 'none';
+  render();
+});
+</script>
+</body>
+</html>
